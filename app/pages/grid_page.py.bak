@@ -1,0 +1,108 @@
+import random
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QGridLayout, QLabel, QHBoxLayout, QPushButton, QSpinBox
+from PyQt6.QtCore import Qt
+from app.widgets.card import InfoCard
+
+
+class GridPage(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 10, 14, 14)
+        root.setSpacing(12)
+
+        # верхн≥й Уcontrol rowФ (не просто заголовок)
+        top = QHBoxLayout()
+        top.setSpacing(10)
+
+        title = QLabel("Grid page Ч cards in a responsive grid")
+        title.setStyleSheet("font-size: 14px; font-weight: 800;")
+
+        self.cols = QSpinBox()
+        self.cols.setRange(2, 5)
+        self.cols.setValue(3)
+        self.cols.setToolTip("—к≥льки колонок у гр≥д≥")
+
+        self.btn_regen = QPushButton("Regenerate")
+        self.btn_shuffle = QPushButton("Shuffle accents")
+
+        top.addWidget(title)
+        top.addStretch(1)
+        top.addWidget(QLabel("Cols:"))
+        top.addWidget(self.cols)
+        top.addWidget(self.btn_regen)
+        top.addWidget(self.btn_shuffle)
+
+        root.addLayout(top)
+
+        self.grid = QGridLayout()
+        self.grid.setHorizontalSpacing(12)
+        self.grid.setVerticalSpacing(12)
+
+        root.addLayout(self.grid, 1)
+
+        self.items = []
+        self._make_cards()
+
+        self.cols.valueChanged.connect(self._relayout)
+        self.btn_regen.clicked.connect(self._make_cards)
+        self.btn_shuffle.clicked.connect(self._shuffle_accents)
+
+    def _clear_grid(self):
+        while self.grid.count():
+            item = self.grid.takeAt(0)
+            w = item.widget()
+            if w:
+                w.setParent(None)
+
+    def _make_cards(self):
+        self.items.clear()
+        self._clear_grid()
+
+        accents = ["#8fbdff", "#ff6b9a", "#7dffb2", "#ffd37d", "#c79bff"]
+        names = [
+            "Telemetry", "User sessions", "Render queue", "Cache layer",
+            "Background tasks", "Signals", "Layout engine", "Widgets"
+        ]
+
+        for i, n in enumerate(names):
+            a = random.choice(accents)
+            card = InfoCard(n, f"Card #{i+1} Ј click to ping", a)
+            card.clicked.connect(lambda _, name=n: self._ping(name))
+            self.items.append(card)
+
+        self._relayout()
+
+    def _relayout(self):
+        self._clear_grid()
+        cols = self.cols.value()
+        for idx, w in enumerate(self.items):
+            r = idx // cols
+            c = idx % cols
+            self.grid.addWidget(w, r, c)
+
+        # УрозумнийФ stretch, щоб гр≥д не злипавс€ в кут
+        self.grid.setRowStretch((len(self.items) // cols) + 1, 1)
+        for c in range(cols):
+            self.grid.setColumnStretch(c, 1)
+
+    def _shuffle_accents(self):
+        accents = ["#8fbdff", "#ff6b9a", "#7dffb2", "#ffd37d", "#c79bff"]
+        for w in self.items:
+            # просто м≥н€Їмо УкрапкуФ через перезапис стилю тексту в кнопц≥/лейбл≥ не ч≥паючи
+            # (акуратно: найпрост≥ший трюк Ч оновити виджет повн≥стю)
+            pass
+        # перегенеруЇмо швидко, але залишимо пор€док
+        old_titles = [(w.title_lbl.text(), w.sub_lbl.text()) for w in self.items]
+        self.items = []
+        self._clear_grid()
+        for t, s in old_titles:
+            card = InfoCard(t, s, random.choice(accents))
+            card.clicked.connect(lambda _, name=t: self._ping(name))
+            self.items.append(card)
+        self._relayout()
+
+    def _ping(self, name: str):
+        # легкий Ув≥дгукФ без д≥алог≥в
+        self.setToolTip(f"Clicked: {name}")

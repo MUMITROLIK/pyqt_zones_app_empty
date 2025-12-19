@@ -1,0 +1,71 @@
+from PyQt6.QtWidgets import (
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QStackedLayout, QFrame
+)
+from PyQt6.QtCore import Qt
+
+from app.style import APP_QSS
+from app.widgets.header import Header
+from app.widgets.nav_bar import NavBar
+from app.pages.grid_page import GridPage
+from app.pages.form_page import FormPage
+from app.pages.mixed_page import MixedPage
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Zones UI - PyQt6 layouts demo")
+        self.resize(1100, 720)
+
+        self.setStyleSheet(APP_QSS)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+
+        root = QVBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # HEADER
+        self.header = Header()
+        root.addWidget(self.header)
+
+        # Divider line (щоб зони реально читались)
+        sep = QFrame()
+        sep.setObjectName("SeparatorLine")
+        sep.setFixedHeight(1)
+        root.addWidget(sep)
+
+        # NAV BAR (3 кнопки)
+        self.nav = NavBar()
+        root.addWidget(self.nav)
+
+        # Container for stacked layout
+        content = QWidget()
+        content_l = QVBoxLayout(content)
+        content_l.setContentsMargins(0, 0, 0, 0)
+        content_l.setSpacing(0)
+
+        # Stacked zone
+        self.stack_host = QWidget()
+        self.stack = QStackedLayout(self.stack_host)
+        self.stack.setContentsMargins(0, 0, 0, 0)
+        self.stack.setSpacing(0)
+
+        self.page_grid = GridPage()
+        self.page_form = FormPage()
+        self.page_mix = MixedPage()
+
+        self.stack.addWidget(self.page_grid)  # index 0
+        self.stack.addWidget(self.page_form)  # index 1
+        self.stack.addWidget(self.page_mix)   # index 2
+
+        content_l.addWidget(self.stack_host, 1)
+        root.addWidget(content, 1)
+
+        # Connect
+        self.nav.pageRequested.connect(self.stack.setCurrentIndex)
+
+        # стартова сторінка
+        self.stack.setCurrentIndex(0)
